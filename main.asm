@@ -56,6 +56,7 @@ Loop:
 	DeseMaga()
 	
 	Espera()
+	jal MusicTick
 	
 	la t0, pulando
 	lw t1, 0(t0)
@@ -172,4 +173,81 @@ avanco:
 	bgtz t0, avanco
 	j Loop
 
+MusicTick:
+	addi sp, sp, -40
+	sw ra, 0(sp)
+	sw t0, 4(sp)
+	sw t1, 8(sp)
+	sw t2, 12(sp)
+	sw t3, 16(sp)
+	sw a0, 20(sp)
+	sw a1, 24(sp)
+	sw a2, 28(sp)
+	sw a3, 32(sp)
+	sw a7, 36(sp)
+
+	lw t0, tempoanterior
+	la t2, music_event_index
+	lw t1, 0(t2)
+	bgez t1, MusicTickCheckTime
+
+	li t1, 0
+	sw t1, 0(t2)
+	la t2, music_next_time
+	sw t0, 0(t2)
+
+MusicTickCheckTime:
+	la t2, music_next_time
+	lw t2, 0(t2)
+	sub t3, t0, t2
+	bltz t3, MusicTickEnd
+
+	la t2, FlashManMusicEvents
+	slli t3, t1, 3
+	add t2, t2, t3
+	lw a0, 0(t2)
+	lw a1, 4(t2)
+
+	la t3, music_next_time
+	lw t2, 0(t3)
+	add t2, t2, a1
+	sw t2, 0(t3)
+
+	addi t1, t1, 1
+	lw t2, FlashManMusic
+	bltu t1, t2, MusicTickStoreIndex
+	li t1, 0
+
+MusicTickStoreIndex:
+	la t2, music_event_index
+	sw t1, 0(t2)
+	beqz a0, MusicTickRest
+
+	li a2, 7
+	li a3, 100
+	li a7, 31
+	ecall
+	j MusicTickEnd
+
+MusicTickRest:
+	la t2, music_next_time
+	lw t2, 0(t2)
+	sub t3, t0, t2
+	bgez t3, MusicTickCheckTime
+
+MusicTickEnd:
+	lw ra, 0(sp)
+	lw t0, 4(sp)
+	lw t1, 8(sp)
+	lw t2, 12(sp)
+	lw t3, 16(sp)
+	lw a0, 20(sp)
+	lw a1, 24(sp)
+	lw a2, 28(sp)
+	lw a3, 32(sp)
+	lw a7, 36(sp)
+	addi sp, sp, 40
+	ret
+
 .include "SYSTEMv24.s"
+.include "music.asm"
